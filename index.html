@@ -40,6 +40,8 @@ textarea {
     width: 110px;
     padding: 4px;
     font-size: 15px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
 }
 
 button {
@@ -47,16 +49,6 @@ button {
     font-size: 16px;
     margin-right: 10px;
     margin-top: 10px;
-}
-
-.correct {
-    color: green;
-    font-weight: bold;
-}
-
-.incorrect {
-    color: red;
-    font-weight: bold;
 }
 
 #score {
@@ -114,49 +106,32 @@ let quizData = [];
 
 function generateQuiz() {
 
-    const text =
-        document.getElementById("inputText")
-        .value
-        .trim();
+    const text = document.getElementById("inputText").value.trim();
 
     if (!text) {
         alert("Please paste some text first.");
         return;
     }
 
-    const difficulty =
-        parseInt(
-            document.getElementById("difficulty").value
-        );
+    const difficulty = parseInt(document.getElementById("difficulty").value);
 
-    const lines =
-        text
-        .split(/\r?\n/)
-        .filter(line => line.trim() !== "");
+    const lines = text.split(/\r?\n/).filter(line => line.trim() !== "");
 
     quizData = [];
 
-    const quizDiv =
-        document.getElementById("quiz");
-
+    const quizDiv = document.getElementById("quiz");
     quizDiv.innerHTML = "";
 
     lines.forEach((line, lineIndex) => {
 
-        const words =
-            line.trim().split(/\s+/);
+        const words = line.trim().split(/\s+/);
 
-        if (words.length < 2)
-            return;
+        if (words.length < 2) return;
 
-        const blankCount =
-            Math.max(
-                1,
-                Math.round(
-                    words.length *
-                    difficulty / 100
-                )
-            );
+        const blankCount = Math.max(
+            1,
+            Math.round(words.length * difficulty / 100)
+        );
 
         const blankIndexes = [];
 
@@ -164,16 +139,9 @@ function generateQuiz() {
             blankIndexes.length < blankCount &&
             blankIndexes.length < words.length
         ) {
+            const randomIndex = Math.floor(Math.random() * words.length);
 
-            const randomIndex =
-                Math.floor(
-                    Math.random() *
-                    words.length
-                );
-
-            if (
-                !blankIndexes.includes(randomIndex)
-            ) {
+            if (!blankIndexes.includes(randomIndex)) {
                 blankIndexes.push(randomIndex);
             }
         }
@@ -184,25 +152,19 @@ function generateQuiz() {
 
             answers[idx] = words[idx];
 
-            words[idx] =
-                `<input
-                    class="answer"
-                    id="line-${lineIndex}-${idx}"
-                    autocomplete="off"
-                >`;
+            words[idx] = `<input
+                class="answer"
+                id="line-${lineIndex}-${idx}"
+                autocomplete="off"
+            >`;
         });
 
         quizData.push(answers);
 
-        const div =
-            document.createElement("div");
-
+        const div = document.createElement("div");
         div.className = "line";
 
-        div.innerHTML =
-            words.join(" ") +
-            ` <span id="result-${lineIndex}"></span>`;
-
+        div.innerHTML = words.join(" ");
         quizDiv.appendChild(div);
     });
 
@@ -216,61 +178,33 @@ function checkAnswers() {
 
     quizData.forEach((lineAnswers, lineIndex) => {
 
-        let lineCorrect = true;
-
         Object.keys(lineAnswers).forEach(wordIndex => {
 
             total++;
 
-            const expected =
-                lineAnswers[wordIndex];
+            const expected = lineAnswers[wordIndex];
 
-            const entered =
-                document
-                .getElementById(
-                    `line-${lineIndex}-${wordIndex}`
-                )
-                .value
-                .trim();
-
-            if (
-                entered.toLowerCase() ===
-                expected.toLowerCase()
-            ) {
-                correct++;
-            } else {
-                lineCorrect = false;
-            }
-
-        });
-
-        const result =
-            document.getElementById(
-                `result-${lineIndex}`
+            const input = document.getElementById(
+                `line-${lineIndex}-${wordIndex}`
             );
 
-        if (lineCorrect) {
+            if (!input) return;
 
-            result.innerHTML =
-                " ✓ Correct";
+            const entered = input.value.trim();
 
-            result.className =
-                "correct";
-
-        } else {
-
-            result.innerHTML =
-                " ✗ Incorrect";
-
-            result.className =
-                "incorrect";
-        }
+            if (entered.toLowerCase() === expected.toLowerCase()) {
+                input.style.backgroundColor = "#b6f2b6"; // green
+                input.style.border = "2px solid green";
+                correct++;
+            } else {
+                input.style.backgroundColor = "#ffb6b6"; // red
+                input.style.border = "2px solid red";
+            }
+        });
     });
 
-    const percentage =
-        total > 0
-        ? ((correct / total) * 100)
-            .toFixed(1)
+    const percentage = total > 0
+        ? ((correct / total) * 100).toFixed(1)
         : 0;
 
     document.getElementById("score").innerHTML =
