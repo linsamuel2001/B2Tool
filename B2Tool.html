@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>B2Tool v2</title>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    max-width: 1200px;
+    margin: auto;
+    padding: 20px;
+}
+
+h1 {
+    text-align: center;
+}
+
+textarea {
+    width: 100%;
+    min-height: 220px;
+    font-size: 16px;
+    padding: 10px;
+    box-sizing: border-box;
+}
+
+.controls {
+    margin: 20px 0;
+}
+
+.line {
+    margin: 12px 0;
+    padding: 10px;
+    border-bottom: 1px solid #ddd;
+    line-height: 2.5em;
+}
+
+.answer {
+    width: 110px;
+    padding: 4px;
+    font-size: 15px;
+}
+
+button {
+    padding: 10px 18px;
+    font-size: 16px;
+    margin-right: 10px;
+    margin-top: 10px;
+}
+
+.correct {
+    color: green;
+    font-weight: bold;
+}
+
+.incorrect {
+    color: red;
+    font-weight: bold;
+}
+
+#score {
+    margin-top: 20px;
+    font-size: 22px;
+    font-weight: bold;
+}
+
+#quiz {
+    margin-top: 20px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>B2Tool v2</h1>
+
+<p>
+Paste your text below. Put each verse, sentence, or outline point on its own line.
+</p>
+
+<textarea id="inputText" placeholder="Paste text here..."></textarea>
+
+<div class="controls">
+
+<label>
+Difficulty:
+<input
+    type="range"
+    id="difficulty"
+    min="5"
+    max="50"
+    value="20"
+    oninput="difficultyValue.textContent=this.value + '%'"
+>
+<span id="difficultyValue">20%</span>
+</label>
+
+<br>
+
+<button onclick="generateQuiz()">Generate Quiz</button>
+<button onclick="checkAnswers()">Check Answers</button>
+<button onclick="clearQuiz()">Clear</button>
+
+</div>
+
+<div id="quiz"></div>
+
+<div id="score"></div>
+
+<script>
+
+let quizData = [];
+
+function generateQuiz() {
+
+    const text =
+        document.getElementById("inputText")
+        .value
+        .trim();
+
+    if (!text) {
+        alert("Please paste some text first.");
+        return;
+    }
+
+    const difficulty =
+        parseInt(
+            document.getElementById("difficulty").value
+        );
+
+    const lines =
+        text
+        .split(/\r?\n/)
+        .filter(line => line.trim() !== "");
+
+    quizData = [];
+
+    const quizDiv =
+        document.getElementById("quiz");
+
+    quizDiv.innerHTML = "";
+
+    lines.forEach((line, lineIndex) => {
+
+        const words =
+            line.trim().split(/\s+/);
+
+        if (words.length < 2)
+            return;
+
+        const blankCount =
+            Math.max(
+                1,
+                Math.round(
+                    words.length *
+                    difficulty / 100
+                )
+            );
+
+        const blankIndexes = [];
+
+        while (
+            blankIndexes.length < blankCount &&
+            blankIndexes.length < words.length
+        ) {
+
+            const randomIndex =
+                Math.floor(
+                    Math.random() *
+                    words.length
+                );
+
+            if (
+                !blankIndexes.includes(randomIndex)
+            ) {
+                blankIndexes.push(randomIndex);
+            }
+        }
+
+        const answers = {};
+
+        blankIndexes.forEach(idx => {
+
+            answers[idx] = words[idx];
+
+            words[idx] =
+                `<input
+                    class="answer"
+                    id="line-${lineIndex}-${idx}"
+                    autocomplete="off"
+                >`;
+        });
+
+        quizData.push(answers);
+
+        const div =
+            document.createElement("div");
+
+        div.className = "line";
+
+        div.innerHTML =
+            words.join(" ") +
+            ` <span id="result-${lineIndex}"></span>`;
+
+        quizDiv.appendChild(div);
+    });
+
+    document.getElementById("score").innerHTML = "";
+}
+
+function checkAnswers() {
+
+    let total = 0;
+    let correct = 0;
+
+    quizData.forEach((lineAnswers, lineIndex) => {
+
+        let lineCorrect = true;
+
+        Object.keys(lineAnswers).forEach(wordIndex => {
+
+            total++;
+
+            const expected =
+                lineAnswers[wordIndex];
+
+            const entered =
+                document
+                .getElementById(
+                    `line-${lineIndex}-${wordIndex}`
+                )
+                .value
+                .trim();
+
+            if (
+                entered.toLowerCase() ===
+                expected.toLowerCase()
+            ) {
+                correct++;
+            } else {
+                lineCorrect = false;
+            }
+
+        });
+
+        const result =
+            document.getElementById(
+                `result-${lineIndex}`
+            );
+
+        if (lineCorrect) {
+
+            result.innerHTML =
+                " ✓ Correct";
+
+            result.className =
+                "correct";
+
+        } else {
+
+            result.innerHTML =
+                " ✗ Incorrect";
+
+            result.className =
+                "incorrect";
+        }
+    });
+
+    const percentage =
+        total > 0
+        ? ((correct / total) * 100)
+            .toFixed(1)
+        : 0;
+
+    document.getElementById("score").innerHTML =
+        `Score: ${correct}/${total} (${percentage}%)`;
+}
+
+function clearQuiz() {
+
+    document.getElementById("inputText").value = "";
+    document.getElementById("quiz").innerHTML = "";
+    document.getElementById("score").innerHTML = "";
+
+    quizData = [];
+}
+
+</script>
+
+</body>
+</html>
